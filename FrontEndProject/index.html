@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Course Portal - Login</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1 id="form-title">Welcome Back</h1>
+        <p id="form-subtitle">Log in to access your course portal</p>
+      </div>
+
+      <form id="auth-form">
+        <!-- Name field (Hidden on Login, shown on Sign Up) -->
+        <div class="form-group" id="name-group" style="display: none;">
+          <label for="fullname">Full Name</label>
+          <input type="text" id="fullname" placeholder="Jane Doe">
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="you@school.edu" required>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="••••••••" required>
+        </div>
+
+        <div class="form-group">
+          <label>I am a:</label>
+          <div class="role-selector">
+            <label class="role-option">
+              <input type="radio" name="role" value="student" checked>
+              Student
+            </label>
+            <label class="role-option">
+              <input type="radio" name="role" value="teacher">
+              Teacher
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="submit-btn">Log In</button>
+      </form>
+
+      <div class="toggle-auth">
+        <span id="toggle-text">Don't have an account?</span>
+        <a href="#" id="toggle-link">Sign Up</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let isSignUp = false;
+    const toggleLink = document.getElementById('toggle-link');
+    const toggleText = document.getElementById('toggle-text');
+    const formTitle = document.getElementById('form-title');
+    const formSubtitle = document.getElementById('form-subtitle');
+    const nameGroup = document.getElementById('name-group');
+    const submitBtn = document.getElementById('submit-btn');
+    const authForm = document.getElementById('auth-form');
+
+    // Toggle between Login and Sign Up modes
+    toggleLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      isSignUp = !isSignUp;
+      formTitle.textContent = isSignUp ? 'Create Account' : 'Welcome Back';
+      formSubtitle.textContent = isSignUp ? 'Sign up to get started' : 'Log in to access your course portal';
+      nameGroup.style.display = isSignUp ? 'block' : 'none';
+      submitBtn.textContent = isSignUp ? 'Sign Up' : 'Log In';
+      toggleText.textContent = isSignUp ? 'Already have an account?' : "Don't have an account?";
+      toggleLink.textContent = isSignUp ? 'Log In' : 'Sign Up';
+    });
+
+    // Redirect based on selected role
+    authForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const selectedRole = document.querySelector('input[name="role"]:checked').value;
+      if (selectedRole === 'student') {
+        window.location.href = 'student.html';
+      } else {
+        window.location.href = 'teacher.html';
+      }
+    });
+    // Insufferable to figure out. I must complain.
+  </script>
+
+</body>
+</html>
