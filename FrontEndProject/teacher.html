@@ -1,16 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Teacher Portal - Manage Courses</title>
   <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
 
   <!-- Navigation Bar -->
   <nav class="navbar">
-    <a href="teacher.html" class="brand">IVYportal<span style="font-weight: 400; font-size: 0.85rem; color: #6b7280;">| Teacher Portal</span></a>
+    <a href="teacher.html" class="brand">IVYportal<span style="font-weight: 400; font-size: 0.85rem; color: #6b7280;">|
+        Teacher Portal</span></a>
     <ul class="nav-links">
       <li><a href="teacher.html" class="active">Courses</a></li>
       <li><a href="#">Student Rosters</a></li>
@@ -26,6 +29,9 @@
         <p style="color: #6b7280; font-size: 0.9rem;">Look up courses and enroll students directly.</p>
       </div>
       <input type="text" id="searchInput" class="search-bar" placeholder="Search courses by title or code...">
+      <button type="button" id="addCourseBtn" class="btn-primary create-course-btn">
+        + Create Course
+      </button>
     </div>
 
     <div class="course-grid" id="courseGrid">
@@ -68,7 +74,7 @@
         </div>
       </div>
 
-        <div class="course-card">
+      <div class="course-card">
         <div>
           <div class="course-code">English 203</div>
           <h2 class="course-title">Creative Design</h2>
@@ -111,4 +117,8 @@
     });
   </script>
 
+  <script src="teacher.js"></script>
+
 </body>
+
+</html>
