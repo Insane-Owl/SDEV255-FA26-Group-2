@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Portal - Student Rosters</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+    <a href="teacher.html" class="brand">IVYportal<span style="font-weight: 400; font-size: 0.85rem; color: #6b7280;">| Teacher Portal</span></a>
+    <ul class="nav-links">
+      <li><a href="teacher.html">Courses</a></li>
+      <li><a href="roster.html" class="active">Student Rosters</a></li>
+      <li><a href="index.html">Logout</a></li>
+    </ul>
+  </nav>
+
+  <!-- Main Stuff -->
+  <main class="container">
+    <div class="dashboard-header">
+      <div>
+        <h1>Student Rosters</h1>
+        <p style="color: #6b7280; font-size: 0.9rem;">See who is enrolled in each course and remove students if needed.</p>
+      </div>
+    </div>
+
+    <div class="roster-controls">
+      <label for="courseSelect">Course:</label>
+      <select id="courseSelect" class="course-select"></select>
+    </div>
+
+    <div class="roster-card">
+      <div class="roster-header">
+        <h2 id="rosterTitle"></h2>
+        <span class="count-badge" id="studentCount"></span>
+      </div>
+
+      <table class="roster-table" id="rosterTable">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Student ID / Email</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="rosterBody"></tbody>
+      </table>
+
+      <div class="empty-state" id="emptyState" style="display: none;">
+        No students are enrolled in this course yet.
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // BACKEND TODO: replace COURSES with a fetch of the teacher's courses,
+    // loadRosters()/saveRosters() with GET/DELETE calls to your API.
+    const COURSES = [
+      { id: 'cs101',     code: 'CS 101',     title: 'Introduction to Computer Science' },
+      { id: 'math204',   code: 'MATH 204',   title: 'Linear Algebra' },
+      { id: 'webdev115', code: 'WEBDEV 115', title: 'Frontend Web Design' },
+      { id: 'eng203',    code: 'ENGLISH 203', title: 'Creative Writing' }
+    ];
+
+    function loadRosters() {
+      const saved = localStorage.getItem('rosters');
+      if (saved) return JSON.parse(saved);
+      localStorage.setItem('rosters', JSON.stringify(SAMPLE_ROSTERS));
+      return JSON.parse(JSON.stringify(SAMPLE_ROSTERS));
+    }
+
+    function saveRosters(rosters) {
+      localStorage.setItem('rosters', JSON.stringify(rosters));
+    }
+
+    const courseSelect = document.getElementById('courseSelect');
+    const rosterTitle  = document.getElementById('rosterTitle');
+    const studentCount = document.getElementById('studentCount');
+    const rosterTable  = document.getElementById('rosterTable');
+    const rosterBody   = document.getElementById('rosterBody');
+    const emptyState   = document.getElementById('emptyState');
+
+    // Fill the course dropdown 
+    COURSES.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = `${c.code} - ${c.title}`;
+      courseSelect.appendChild(opt);
+    });
+    const requested = new URLSearchParams(window.location.search).get('course');
+    if (COURSES.some(c => c.id === requested)) courseSelect.value = requested;
+
+    function renderRoster() {
+      const courseId = courseSelect.value;
+      const course = COURSES.find(c => c.id === courseId);
+      const students = loadRosters()[courseId] || [];
+
+      rosterTitle.textContent = `${course.code} - ${course.title}`;
+      studentCount.textContent = `${students.length} student${students.length === 1 ? '' : 's'}`;
+      rosterBody.innerHTML = '';
+
+      rosterTable.style.display = students.length ? 'table' : 'none';
+      emptyState.style.display  = students.length ? 'none' : 'block';
+
+      students.forEach((student, index) => {
+        const tr = document.createElement('tr');
+
+        const nameTd = document.createElement('td');
+        nameTd.textContent = student.name || '—';
+
+        const contactTd = document.createElement('td');
+        contactTd.textContent = student.contact;
+
+        const actionTd = document.createElement('td');
+        const removeBtn = document.createElement('button');
+        removeBtn.className = 'btn-danger';
+        removeBtn.textContent = 'Remove';
+        removeBtn.addEventListener('click', () => removeStudent(courseId, index));
+        actionTd.appendChild(removeBtn);
+
+        tr.append(nameTd, contactTd, actionTd);
+        rosterBody.appendChild(tr);
+      });
+    }
+
+    function removeStudent(courseId, index) {
+      const rosters = loadRosters();
+      const student = rosters[courseId][index];
+      const label = student.name || student.contact;
+      if (!confirm(`Remove ${label} from this course?`)) return;
+
+      rosters[courseId].splice(index, 1);
+      saveRosters(rosters);
+      renderRoster();
+    }
+
+    courseSelect.addEventListener('change', renderRoster);
+    renderRoster();
+  </script>
+
+</body>
+</html>
