@@ -7,4 +7,4 @@ We need more information that includes more HTML/CSS upgrades that involves ever
 <h2>Steps for Frontend</h2>
 HTML and CSS are required to make a frontend look good as a beginner. The frontend will have the fill in pages for the website when HTML is included for it. A index can be included to the frontend structure for one of the requirements.
 <h2>Steps for Backend</h2>
-The Backend should have the HTML and CSS like the frontend so it can be connected.
+The Backend should have the HTML and CSS like the frontend so it can be connected. The courses for the project need to be shown during the process on backend. Our backend can communicate on the frontend as it will connect better.
