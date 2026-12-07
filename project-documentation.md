@@ -5,5 +5,5 @@ Our project will contain details on how will include our requirements like Front
 <h2>What does help us with the project?</h2>
 We need more information that includes more HTML/CSS upgrades that involves every code update in your project while we're getting new organization options inside the project we are making in progress.
 <h2>Steps for Frontend</h2>
-1. HTML and CSS are required to make a frontend look good as a beginner.
-2. The frontend will have the fill in pages for the website when HTML is included for it.
+HTML and CSS are required to make a frontend look good as a beginner. The frontend will have the fill in pages for the website when HTML is included for it. A index can be included to the frontend structure for one of the requirements.
+<h2>Steps for Backend</h2>
