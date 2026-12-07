@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const addCourseBtn = document.getElementById("addCourseBtn");
 
     const storageKey = "ivyportal_teacher_courses";
-    const API_URL = "http://localhost:3000/api/courses";
+    const API_URL = "https://sdev255-fa26-group-2.onrender.com/api/courses";
     const cards = new Map();
     const courses = new Map();
     let backendConnected = false;
