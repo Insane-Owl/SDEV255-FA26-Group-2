@@ -8,6 +8,7 @@ app.use(express.json())
 const router = express.Router()
 
 router.use('/courses', require('./api/courses'))
+router.use('/users', require('./api/users'))
 
 app.use('/api', router)
 
