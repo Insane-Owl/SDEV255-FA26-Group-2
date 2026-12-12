@@ -71,7 +71,7 @@ router.delete('/:id', requireAuth, requireRole('teacher'), async(req, res) => {
             return res.status(404).send('Course not found')
         }
 
-        if (course.teacher && course.teacher.toString() !== req.user.id) {
+        if (!course.teacher || course.teacher.toString() !== req.user.id) {
             return res.status(403).send('You can only delete courses you created')
         }
 
@@ -95,7 +95,7 @@ router.put('/:id', requireAuth, requireRole('teacher'), async(req, res) => {
             return res.status(404).send('Course not found')
         }
 
-        if (course.teacher && course.teacher.toString() !== req.user.id) {
+        if (!course.teacher || course.teacher.toString() !== req.user.id) {
             return res.status(403).send('You can only edit courses you created')
         }
 
