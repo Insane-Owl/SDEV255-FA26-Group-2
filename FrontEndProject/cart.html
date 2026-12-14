@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Portal - Cart</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- NEW PAGE: the "shopping cart" from the Final Project requirements -->
+  <nav class="navbar">
+    <a href="student.html" class="brand">IVYportal<span class="brand-sub">| Student Portal</span></a>
+    <ul class="nav-links">
+      <li><a href="student.html">Course Catalog</a></li>
+      <li><a href="cart.html" class="active">Cart <span class="cart-badge" id="cartCount">0</span></a></li>
+      <li><a href="schedule.html">My Schedule</a></li>
+      <li><a href="#" class="logout-link">Logout</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <div class="dashboard-header">
+      <div>
+        <h1>Your Cart</h1>
+        <p style="color: #6b7280; font-size: 0.9rem;">Courses here are not final until you click Register.</p>
+      </div>
+    </div>
+
+    <div id="resultBox" class="alert" style="display: none;"></div>
+
+    <div class="summary-bar" id="summaryBar" style="display: none;">
+      <span id="summaryText"></span>
+      <button class="btn-primary" id="registerBtn">Register for All</button>
+    </div>
+
+    <div class="course-grid" id="cartGrid"></div>
+    <div class="empty-state" id="emptyState" style="display: none;">
+      Your cart is empty. <a href="student.html">Browse the course catalog</a>.
+    </div>
+  </main>
+
+  <script src="api.js"></script>
+  <script>
+    const user = requireRole('student');
+
+    const grid = document.getElementById('cartGrid');
+    const emptyState = document.getElementById('emptyState');
+    const summaryBar = document.getElementById('summaryBar');
+    const summaryText = document.getElementById('summaryText');
+    const registerBtn = document.getElementById('registerBtn');
+    const resultBox = document.getElementById('resultBox');
+
+    function render() {
+      const items = Cart.get();
+      const credits = items.reduce((sum, c) => sum + Number(c.credits || 0), 0);
+
+      emptyState.style.display = items.length ? 'none' : 'block';
+      summaryBar.style.display = items.length ? 'flex' : 'none';
+      summaryText.textContent = `${items.length} course${items.length === 1 ? '' : 's'} - ${credits} total credits`;
+
+      grid.innerHTML = items.map(c => `
+        <div class="course-card">
+          ${courseInfoHTML(c)}
+          <button class="btn-danger" data-id="${esc(courseId(c))}">Remove from Cart</button>
+        </div>`).join('');
+    }
+
+    grid.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-id]');
+      if (!btn) return;
+      Cart.remove(btn.dataset.id);
+      render();
+    });
+
+    // "Checkout": send each cart course to POST /api/users/schedule/:courseId.
+    // Courses that succeed leave the cart; ones that fail stay so the student can see why.
+    registerBtn.addEventListener('click', async () => {
+      registerBtn.disabled = true;
+      resultBox.style.display = 'none';
+
+      const failures = [];
+      let successCount = 0;
+
+      for (const course of Cart.get()) {
+        try {
+          await apiFetch(`/users/schedule/${courseId(course)}`, { method: 'POST' });
+          Cart.remove(courseId(course));
+          successCount++;
+        } catch (err) {
+          failures.push(`${course.course_code}: ${err.message}`);
+        }
+      }
+
+      if (failures.length) {
+        resultBox.className = 'alert alert-error';
+        resultBox.innerHTML = (successCount ? `Registered for ${successCount} course(s), but some failed:<br>` : 'Could not register:<br>')
+          + failures.map(esc).join('<br>');
+      } else {
+        resultBox.className = 'alert alert-success';
+        resultBox.innerHTML = `Registered for ${successCount} course(s)! <a href="schedule.html">View My Schedule</a>`;
+      }
+      resultBox.style.display = 'block';
+      registerBtn.disabled = false;
+      render();
+    });
+
+    if (user) render();
+  </script>
+
+</body>
+</html>

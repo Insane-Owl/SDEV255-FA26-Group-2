@@ -15,6 +15,9 @@
         <p id="form-subtitle">Log in to access your course portal</p>
       </div>
 
+      <!-- UPDATED: error message area (shows backend errors like "Invalid credentials") -->
+      <div id="auth-error" class="alert alert-error" style="display: none;"></div>
+
       <form id="auth-form">
         <!-- Name field (Hidden on Login, shown on Sign Up) -->
         <div class="form-group" id="name-group" style="display: none;">
@@ -32,7 +35,9 @@
           <input type="password" id="password" placeholder="••••••••" required>
         </div>
 
-        <div class="form-group">
+        <!-- UPDATED: role picker is only needed on Sign Up now.
+             When logging in, the backend tells us the account's role. -->
+        <div class="form-group" id="role-group" style="display: none;">
           <label>I am a:</label>
           <div class="role-selector">
             <label class="role-option">
@@ -56,39 +61,71 @@
     </div>
   </div>
 
+  <!-- UPDATED: api.js has the token/session helpers -->
+  <script src="api.js"></script>
   <script>
+    // UPDATED: if you're already logged in, skip the login page
+    if (Session.token && Session.user) {
+      window.location.href = Session.user.role === 'teacher' ? 'teacher.html' : 'student.html';
+    }
+
     let isSignUp = false;
     const toggleLink = document.getElementById('toggle-link');
     const toggleText = document.getElementById('toggle-text');
     const formTitle = document.getElementById('form-title');
     const formSubtitle = document.getElementById('form-subtitle');
     const nameGroup = document.getElementById('name-group');
+    const roleGroup = document.getElementById('role-group');
     const submitBtn = document.getElementById('submit-btn');
     const authForm = document.getElementById('auth-form');
+    const errorBox = document.getElementById('auth-error');
 
     // Toggle between Login and Sign Up modes
     toggleLink.addEventListener('click', (e) => {
       e.preventDefault();
       isSignUp = !isSignUp;
+      errorBox.style.display = 'none';
       formTitle.textContent = isSignUp ? 'Create Account' : 'Welcome Back';
       formSubtitle.textContent = isSignUp ? 'Sign up to get started' : 'Log in to access your course portal';
       nameGroup.style.display = isSignUp ? 'block' : 'none';
+      roleGroup.style.display = isSignUp ? 'block' : 'none'; // UPDATED
       submitBtn.textContent = isSignUp ? 'Sign Up' : 'Log In';
       toggleText.textContent = isSignUp ? 'Already have an account?' : "Don't have an account?";
       toggleLink.textContent = isSignUp ? 'Log In' : 'Sign Up';
     });
 
-    // Redirect based on selected role
-    authForm.addEventListener('submit', (e) => {
+    // UPDATED: this used to just redirect based on the radio button (no real login).
+    // Now it calls the backend, saves the JWT, and redirects based on the role
+    // the SERVER returns.
+    authForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const selectedRole = document.querySelector('input[name="role"]:checked').value;
-      if (selectedRole === 'student') {
-        window.location.href = 'student.html';
-      } else {
-        window.location.href = 'teacher.html';
+      errorBox.style.display = 'none';
+      submitBtn.disabled = true;
+
+      // The backend's "username" field accepts an email, so we send the email as username
+      const body = {
+        username: document.getElementById('email').value.trim(),
+        password: document.getElementById('password').value
+      };
+
+      let endpoint = '/users/login';
+      if (isSignUp) {
+        endpoint = '/users';
+        body.role = document.querySelector('input[name="role"]:checked').value;
+        const fullname = document.getElementById('fullname').value.trim();
+        if (fullname) body.fullname = fullname; // optional on the backend
+      }
+
+      try {
+        const data = await apiFetch(endpoint, { method: 'POST', body: JSON.stringify(body) });
+        Session.save(data); // stores token + { id, username, role }
+        window.location.href = data.role === 'teacher' ? 'teacher.html' : 'student.html';
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.style.display = 'block';
+        submitBtn.disabled = false;
       }
     });
-    // Insufferable to figure out. I must complain.
   </script>
 
 </body>

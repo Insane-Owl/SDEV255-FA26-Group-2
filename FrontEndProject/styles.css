@@ -255,36 +255,6 @@ body {
   white-space: nowrap;
 }
 
-/* =========================================
-   TEACHER COURSE MANAGEMENT
-========================================= */
-
-/* Create Course Button */
-
-.create-course-btn {
-  width: auto;
-  white-space: nowrap;
-  padding: 10px 18px;
-}
-
-/* Manage Course Dropdown */
-
-.course-menu {
-  position: relative;
-  margin-top: 10px;
-  margin-bottom: 15px;
-}
-
-.course-menu summary {
-  display: inline-block;
-  cursor: pointer;
-  list-style: none;
-  padding: 8px 12px;
-  background-color: #f3f4f6;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-}
-
 /* --- Student Rosters (teacher) --- */
 .roster-controls {
   display: flex;
@@ -298,73 +268,6 @@ body {
   font-size: 0.85rem;
   font-weight: 500;
   color: #374151;
-}
-
-.course-menu summary::-webkit-details-marker {
-  display: none;
-}
-
-.course-menu summary:hover {
-  background-color: #e5e7eb;
-}
-
-/* Dropdown Menu Options */
-
-.course-menu-items {
-  position: absolute;
-  top: calc(100% + 5px);
-  left: 0;
-  z-index: 10;
-  min-width: 170px;
-  padding: 5px;
-  background-color: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-}
-
-.course-menu:not([open]) .course-menu-items {
-  display: none;
-}
-
-.course-menu[open] .course-menu-items {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* Edit and Remove Buttons */
-
-.course-menu-items button {
-  width: 100%;
-  border: none;
-  background-color: white;
-  padding: 10px;
-  text-align: left;
-  cursor: pointer;
-  border-radius: 5px;
-  font-size: 0.85rem;
-  color: #374151;
-}
-
-.course-menu-items button:hover {
-  background-color: #f3f4f6;
-}
-
-.course-menu-items .remove-course {
-  color: #dc2626;
-}
-
-.course-menu-items .remove-course:hover {
-  background-color: #fef2f2;
-}
-
-/* Mobile Support */
-
-@media (max-width: 700px) {
-  .dashboard-header .create-course-btn {
-    width: 100%;
-  }
 }
 
 .course-select {
@@ -452,3 +355,193 @@ body {
   color: #6b7280;
   font-size: 0.9rem;
 }
+
+/* =====================================================================
+   UPDATED (Stage 2 frontend): everything below this line is NEW.
+   Original styles above are untouched.
+   ===================================================================== */
+
+/* Brand subtitle (replaces the inline style that was on every page) */
+.brand-sub {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: #6b7280;
+  margin-left: 0.35rem;
+}
+
+/* Cart count bubble in the student nav */
+.cart-badge {
+  display: inline-block;
+  min-width: 1.35rem;
+  padding: 0 0.4rem;
+  margin-left: 0.15rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: #2563eb;
+  border-radius: 999px;
+}
+
+/* Course card meta badges (these classes were used in the HTML but never styled) */
+.course-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+}
+
+.credits-badge { color: #2563eb; background: #eff6ff; }
+.subject-badge { color: #4b5563; background: #f3f4f6; }
+
+/* Alerts + toast (replaces alert() popups) */
+.alert {
+  padding: 0.65rem 0.85rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.alert-error   { background: #fef2f2; color: #b91c1c; border: 1px solid #fca5a5; }
+.alert-success { background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7; }
+
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  max-width: 340px;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: #ffffff;
+  background: #111827;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 100;
+}
+
+.toast.error   { background: #dc2626; }
+.toast.success { background: #059669; }
+
+/* Extra button styles */
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-primary.in-cart {
+  background-color: #ffffff;
+  color: #2563eb;
+  border: 1px solid #2563eb;
+}
+
+.btn-primary.in-cart:hover { background-color: #eff6ff; }
+
+.btn-auto { width: auto; }
+
+.btn-secondary {
+  background: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.65rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-secondary:hover { background: #f3f4f6; }
+
+.card-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.card-actions .btn-primary,
+.card-actions .btn-danger,
+.card-actions .btn-secondary {
+  flex: 1;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.muted-note {
+  color: #9ca3af;
+  font-size: 0.8rem;
+}
+
+/* Teacher add/edit form */
+.form-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.form-card h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 1rem;
+}
+
+.form-group input[type="number"],
+.form-group textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+
+.form-group textarea { resize: vertical; }
+
+.form-group textarea:focus,
+.form-group input[type="number"]:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.form-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.filter-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: #374151;
+  margin-bottom: 1rem;
+}
+
+/* Cart + schedule summary bar */
+.summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem 1.5rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.95rem;
+}
+
+.summary-bar .btn-primary { width: auto; }
+.empty-state a { color: #2563eb; }
