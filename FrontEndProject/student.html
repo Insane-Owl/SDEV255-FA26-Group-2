@@ -10,25 +10,32 @@
 
 <body>
 
-  <!-- Navigation Bar -->
   <nav class="navbar">
-    <a href="student.html" class="brand">EduPortal</a>
+    <a href="student.html" class="brand">
+      IVYportal<span class="brand-sub"> | Student Portal</span>
+    </a>
 
     <ul class="nav-links">
       <li>
-        <a href="#catalog" id="catalogLink" class="active">
+        <a href="student.html" class="active">
           Course Catalog
         </a>
       </li>
 
       <li>
-        <a href="#schedule" id="scheduleLink">
+        <a href="cart.html">
+          Cart <span class="cart-badge" id="cartCount">0</span>
+        </a>
+      </li>
+
+      <li>
+        <a href="schedule.html">
           My Schedule
         </a>
       </li>
 
       <li>
-        <a href="index.html" id="logoutLink">
+        <a href="#" class="logout-link">
           Logout
         </a>
       </li>
@@ -37,56 +44,27 @@
 
   <main class="container">
 
-    <!-- COURSE CATALOG -->
-    <section id="catalogView">
-
-      <div class="dashboard-header">
-        <div>
-          <h1>Available Courses</h1>
-          <p style="color: #6b7280; font-size: 0.9rem;">
-            Browse and register for upcoming classes.
-          </p>
-        </div>
-
-        <input type="text" id="searchInput" class="search-bar" placeholder="Search course by title/code">
+    <div class="dashboard-header">
+      <div>
+        <h1>Available Courses</h1>
+        <p style="color: #6b7280; font-size: 0.9rem;">
+          Browse courses and add them to your cart.
+        </p>
       </div>
 
-      <p id="connectionStatus">
-        Connecting to backend...
-      </p>
+      <input type="text" id="searchInput" class="search-bar" placeholder="Search course by title/code">
+    </div>
 
-      <div class="course-grid" id="courseGrid">
-        <!-- Courses loaded from database -->
-      </div>
+    <p id="connectionStatus" aria-live="polite">
+      Connecting to backend...
+    </p>
 
-    </section>
-
-
-    <!-- MY SCHEDULE -->
-    <section id="scheduleView" hidden>
-
-      <div class="dashboard-header">
-        <div>
-          <h1>My Schedule</h1>
-          <p style="color: #6b7280; font-size: 0.9rem;">
-            View and manage your registered courses.
-          </p>
-        </div>
-      </div>
-
-      <p id="scheduleStatus">
-        Loading your schedule...
-      </p>
-
-      <div class="course-grid" id="scheduleGrid">
-        <!-- Registered courses loaded here -->
-      </div>
-
-    </section>
+    <div class="course-grid" id="courseGrid">
+    </div>
 
   </main>
 
-  <!-- Student JavaScript -->
+  <script src="api.js"></script>
   <script src="student.js"></script>
 
 </body>

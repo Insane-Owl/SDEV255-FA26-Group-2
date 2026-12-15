@@ -13,7 +13,7 @@
 
 // NOTE: change this to match where your backend runs.
 // If the backend also serves these HTML files, you can just use '/api'.
-const API_BASE = 'http://localhost:3000/api';
+const API_BASE = 'https://sdev255-fa26-group-2.onrender.com/api';
 
 /* ---------- 2. Session (token + user) ---------- */
 const Session = {

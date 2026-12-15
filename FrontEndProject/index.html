@@ -247,12 +247,12 @@
 
           // SAVE AUTHENTICATION INFORMATION
           localStorage.setItem(
-            "authToken",
+            "token",
             data.token
           );
 
           localStorage.setItem(
-            "currentUser",
+            "user",
             JSON.stringify({
               id: data.id,
               username: data.username,
