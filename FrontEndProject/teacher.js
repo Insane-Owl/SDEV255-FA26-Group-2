@@ -3,254 +3,212 @@ document.addEventListener("DOMContentLoaded", () => {
     const searchInput = document.getElementById("searchInput");
     const addCourseBtn = document.getElementById("addCourseBtn");
 
-    const storageKey = "ivyportal_teacher_courses";
+    const API_URL = "https://sdev255-fa26-group-2.onrender.com/api/courses";
 
-    // Node.js backend deployed by our team
-    const API_URL =
-        "https://sdev255-fa26-group-2.onrender.com/api/courses";
+    const token =
+        localStorage.getItem("ivyportal_token") ||
+        localStorage.getItem("authToken");
+
+    let currentUser = null;
+
+    try {
+        currentUser = JSON.parse(
+            localStorage.getItem("ivyportal_user") ||
+            localStorage.getItem("currentUser") ||
+            "null"
+        );
+    } catch (error) {
+        console.error("Unable to read user information:", error);
+    }
+
+    if (!courseGrid || !searchInput || !addCourseBtn) {
+        console.error("Teacher page elements could not be found.");
+        return;
+    }
 
     const cards = new Map();
     const courses = new Map();
 
     let backendConnected = false;
 
-    // =========================================
-    // BACKEND CONNECTION STATUS
-    // =========================================
-
     const connectionStatus = document.createElement("p");
-    connectionStatus.id = "teacherConnectionStatus";
     connectionStatus.style.margin = "0 0 12px";
-    connectionStatus.style.fontSize = "0.9rem";
-
     courseGrid.before(connectionStatus);
 
-    function setStatus(message) {
+    function setStatus(message, error = false) {
         connectionStatus.textContent = message;
+        connectionStatus.style.color = error ? "#dc2626" : "#166534";
     }
 
-    // =========================================
-    // BACKEND COURSE DATA
-    // =========================================
+    if (!token) {
+        setStatus("Please log in again to manage courses.", true);
+        addCourseBtn.disabled = true;
+        return;
+    }
 
-    // Convert frontend course fields to MongoDB fields
+    const userRole = String(currentUser?.role || "").trim().toLowerCase();
+
+    if (userRole && userRole !== "teacher") {
+        setStatus(
+            "This page requires a teacher account. Please log in with a teacher account.",
+            true
+        );
+        addCourseBtn.disabled = true;
+        return;
+    }
+
+    function getOwnerId(course) {
+        const owner = course.teacher || course.teacherId || course.teacher_id;
+
+        if (owner && typeof owner === "object") {
+            return String(owner._id || owner.id || "");
+        }
+
+        return owner ? String(owner) : "";
+    }
+
+    function canManageCourse(course) {
+        const userId = currentUser?.id || currentUser?._id;
+        const ownerId = course.ownerId;
+
+        return Boolean(userId && ownerId && String(userId) === ownerId);
+    }
+
     function toBackendCourse(course) {
         return {
             course_code: course.code,
             title: course.title,
             description: course.description,
-            credits: course.credits
+            subject_area: course.subjectArea,
+            credits: Number(course.credits)
         };
     }
 
-    // Convert MongoDB course fields to frontend fields
     function fromBackendCourse(course) {
         return {
-            id: String(course._id),
+            id: String(course._id || course.id),
             code: course.course_code || "",
             title: course.title || "",
             description: course.description || "",
-            credits: course.credits ?? null
+            subjectArea: course.subject_area || "",
+            credits: course.credits ?? null,
+            ownerId: getOwnerId(course)
         };
     }
 
-    // Send requests to the existing Node.js API
     async function backendRequest(path = "", options = {}) {
+        const currentToken =
+            localStorage.getItem("ivyportal_token") ||
+            localStorage.getItem("authToken");
+
+        if (!currentToken) {
+            throw new Error("Your login session has expired.");
+        }
+
+        const headers = {
+            "Accept": "application/json",
+            "Authorization": `Bearer ${currentToken}`,
+            ...(options.body
+                ? { "Content-Type": "application/json" }
+                : {}),
+            ...(options.headers || {})
+        };
+
         const response = await fetch(API_URL + path, {
             ...options,
+            headers,
             signal: AbortSignal.timeout(30000)
         });
 
+        const responseText = await response.text();
+
+        let data = null;
+
+        if (responseText) {
+            try {
+                data = JSON.parse(responseText);
+            } catch {
+                data = { message: responseText };
+            }
+        }
+
+        if (response.status === 401) {
+            localStorage.removeItem("ivyportal_token");
+            localStorage.removeItem("ivyportal_user");
+            localStorage.removeItem("authToken");
+            localStorage.removeItem("currentUser");
+
+            window.location.href = "index.html";
+
+            throw new Error("Please log in again.");
+        }
+
         if (!response.ok) {
-            const details = await response.text();
-
             throw new Error(
-                `API error ${response.status}: ${details}`
+                data?.message ||
+                data?.error ||
+                `Request failed: ${response.status}`
             );
         }
 
-        // PUT and DELETE return no JSON content
-        if (response.status === 204) {
-            return null;
-        }
-
-        return response.json();
+        return data;
     }
 
-    // =========================================
-    // COURSE CREDIT HOURS
-    // =========================================
-
-    // Find an existing credit-hours element
-    function findCreditsElement(card) {
-        const labeledElement = card.querySelector(
-            ".course-credits"
-        );
-
-        if (labeledElement) {
-            return labeledElement;
-        }
-
-        // Locate existing "3.0 Credits" text in HTML cards
-        const elements = card.querySelectorAll(
-            "p, span, div, small"
-        );
-
-        for (const element of elements) {
-            const text = element.textContent.trim();
-
-            if (
-                element.children.length === 0 &&
-                /^\d+(\.\d+)?\s+Credits?$/i.test(text)
-            ) {
-                element.classList.add("course-credits");
-                return element;
-            }
-        }
-
-        return null;
-    }
-
-    // Read credit hours from an existing HTML card
-    function readCreditsFromCard(card) {
-        const element = findCreditsElement(card);
-
-        if (!element) {
-            return null;
-        }
-
-        const number = parseFloat(element.textContent);
-
-        return Number.isFinite(number) ? number : null;
-    }
-
-    // Display credit hours on a course card
-    function updateCredits(card, course) {
-        let creditsElement = findCreditsElement(card);
-
-        if (!creditsElement) {
-            creditsElement = document.createElement("p");
-            creditsElement.className = "course-credits";
-
-            const description = card.querySelector(
-                ".course-desc"
-            );
-
-            if (description) {
-                description.insertAdjacentElement(
-                    "afterend",
-                    creditsElement
-                );
-            } else {
-                card.appendChild(creditsElement);
-            }
-        }
-
-        if (
-            course.credits !== null &&
-            course.credits !== undefined &&
-            Number.isFinite(Number(course.credits))
-        ) {
-            creditsElement.textContent =
-                Number(course.credits).toFixed(1) +
-                " Credits";
-        } else {
-            creditsElement.textContent =
-                "Credit hours not set";
-        }
-    }
-
-    // =========================================
-    // EXISTING COURSE MANAGEMENT
-    // =========================================
-
-    // Read courses originally written in teacher.html
-    const originalCards = [
-        ...courseGrid.querySelectorAll(".course-card")
-    ];
-
-    originalCards.forEach((card, index) => {
-        const id = "original-" + index;
-
-        cards.set(id, card);
-
-        courses.set(id, {
-            id,
-            code: card.querySelector(
-                ".course-code"
-            ).textContent.trim(),
-
-            title: card.querySelector(
-                ".course-title"
-            ).textContent.trim(),
-
-            description: card.querySelector(
-                ".course-desc"
-            ).textContent.trim(),
-
-            credits: readCreditsFromCard(card)
-        });
-    });
-
-    // Save changes locally if backend is unavailable
-    function saveCourses() {
-        try {
-            localStorage.setItem(
-                storageKey,
-                JSON.stringify([...courses.values()])
-            );
-        } catch (error) {
-            alert("Could not save course changes.");
-            console.error(error);
-        }
-    }
-
-    // Update all information displayed on a card
     function updateCard(card, course) {
-        card.querySelector(".course-code").textContent =
-            course.code;
+        card.querySelector(".course-code").textContent = course.code;
+        card.querySelector(".course-title").textContent = course.title;
+        card.querySelector(".course-desc").textContent = course.description;
 
-        card.querySelector(".course-title").textContent =
-            course.title;
+        let subject = card.querySelector(".course-subject-area");
 
-        card.querySelector(".course-desc").textContent =
-            course.description;
+        if (!subject) {
+            subject = document.createElement("p");
+            subject.className = "course-subject-area";
 
-        updateCredits(card, course);
+            card.querySelector(".course-desc").after(subject);
+        }
+
+        subject.textContent = course.subjectArea
+            ? `Subject: ${course.subjectArea}`
+            : "";
+
+        let credits = card.querySelector(".course-credits");
+
+        if (!credits) {
+            credits = document.createElement("p");
+            credits.className = "course-credits";
+            card.appendChild(credits);
+        }
+
+        credits.textContent =
+            course.credits !== null
+                ? `${course.credits} Credits`
+                : "Credit hours not set";
     }
-
-    // =========================================
-    // CREATE / EDIT COURSE PROMPTS
-    // =========================================
 
     function getCourseInformation(existing = {}) {
-        const code = prompt(
-            "Enter course code:",
-            existing.code || ""
-        );
-
+        const code = prompt("Enter course code:", existing.code || "");
         if (code === null) return null;
 
-        const title = prompt(
-            "Enter course title:",
-            existing.title || ""
-        );
-
+        const title = prompt("Enter course title:", existing.title || "");
         if (title === null) return null;
 
         const description = prompt(
             "Enter course description:",
             existing.description || ""
         );
-
         if (description === null) return null;
 
-        // NEW: Credit hours prompt
+        const subjectArea = prompt(
+            "Enter subject area:",
+            existing.subjectArea || ""
+        );
+        if (subjectArea === null) return null;
+
         const creditsInput = prompt(
             "Enter credit hours:",
             existing.credits ?? "3"
         );
-
         if (creditsInput === null) return null;
 
         const credits = Number(creditsInput);
@@ -259,13 +217,12 @@ document.addEventListener("DOMContentLoaded", () => {
             !code.trim() ||
             !title.trim() ||
             !description.trim() ||
+            !subjectArea.trim() ||
             !creditsInput.trim() ||
-            !Number.isFinite(credits) ||
+            !Number.isInteger(credits) ||
             credits < 0
         ) {
-            alert(
-                "Please enter valid information for all fields."
-            );
+            alert("Please enter valid information in all five fields.");
             return null;
         }
 
@@ -273,15 +230,72 @@ document.addEventListener("DOMContentLoaded", () => {
             code: code.trim(),
             title: title.trim(),
             description: description.trim(),
-            credits: credits
+            subjectArea: subjectArea.trim(),
+            credits
         };
     }
 
-    // =========================================
-    // MANAGE COURSE DROPDOWN
-    // =========================================
+    function filterCourses() {
+        const term = searchInput.value.toLowerCase();
+
+        cards.forEach(card => {
+            card.style.display = card.textContent
+                .toLowerCase()
+                .includes(term)
+                ? "flex"
+                : "none";
+        });
+    }
+
+    searchInput.addEventListener("input", filterCourses);
+
+    function createCard(course) {
+        const card = document.createElement("div");
+        card.className = "course-card";
+
+        card.innerHTML = `
+            <div>
+                <div class="course-code"></div>
+                <h2 class="course-title"></h2>
+                <p class="course-desc"></p>
+                <p class="course-subject-area"></p>
+                <p class="course-credits"></p>
+            </div>
+
+            <div class="teacher-action-group">
+                <input type="text" placeholder="Student ID or Email">
+                <button type="button" class="btn-primary enroll-btn">
+                    Enroll Student
+                </button>
+            </div>
+        `;
+
+        updateCard(card, course);
+
+        card.querySelector(".enroll-btn").addEventListener("click", () => {
+            const input = card.querySelector("input");
+
+            if (!input.value.trim()) {
+                alert("Please enter a student ID or email.");
+                return;
+            }
+
+            alert(`Enrollment demonstration for ${input.value}.`);
+            input.value = "";
+        });
+
+        courseGrid.appendChild(card);
+
+        return card;
+    }
 
     function addManageMenu(card, id) {
+        const course = courses.get(id);
+
+        if (!course || !canManageCourse(course)) {
+            return;
+        }
+
         const menu = document.createElement("details");
         menu.className = "course-menu";
 
@@ -297,23 +311,11 @@ document.addEventListener("DOMContentLoaded", () => {
             </div>
         `;
 
-        const editButton = menu.querySelector(
-            ".edit-course"
-        );
-
-        const removeButton = menu.querySelector(
-            ".remove-course"
-        );
-
-        // =====================================
-        // EDIT COURSE - PUT REQUEST
-        // =====================================
+        const editButton = menu.querySelector(".edit-course");
+        const removeButton = menu.querySelector(".remove-course");
 
         editButton.addEventListener("click", async () => {
             const current = courses.get(id);
-
-            if (!current) return;
-
             const updated = getCourseInformation(current);
 
             if (!updated) return;
@@ -321,107 +323,59 @@ document.addEventListener("DOMContentLoaded", () => {
             editButton.disabled = true;
 
             try {
-                // Save edits to MongoDB
-                if (backendConnected) {
-                    await backendRequest(
-                        "/" + encodeURIComponent(id),
-                        {
-                            method: "PUT",
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-                            body: JSON.stringify(
-                                toBackendCourse(updated)
-                            )
-                        }
-                    );
-                }
+                await backendRequest("/" + encodeURIComponent(id), {
+                    method: "PUT",
+                    body: JSON.stringify(toBackendCourse(updated))
+                });
 
-                const course = {
+                const savedCourse = {
                     ...current,
                     ...updated
                 };
 
-                courses.set(id, course);
-                updateCard(card, course);
-
-                if (!backendConnected) {
-                    saveCourses();
-                }
+                courses.set(id, savedCourse);
+                updateCard(card, savedCourse);
 
                 menu.open = false;
                 filterCourses();
 
+                setStatus("Course updated successfully.");
+
             } catch (error) {
-                console.error(
-                    "Unable to edit course:",
-                    error
-                );
-
-                alert(
-                    "Could not update the course on the backend."
-                );
-
+                console.error("Unable to update course:", error);
+                alert("Could not update course: " + error.message);
             } finally {
                 editButton.disabled = false;
             }
         });
 
-        // =====================================
-        // REMOVE COURSE - DELETE REQUEST
-        // =====================================
+        removeButton.addEventListener("click", async () => {
+            const course = courses.get(id);
 
-        removeButton.addEventListener(
-            "click",
-            async () => {
-                const course = courses.get(id);
+            if (!confirm(`Remove "${course.title}"?`)) return;
 
-                if (!course) return;
+            removeButton.disabled = true;
 
-                if (!confirm(`Remove "${course.title}"?`)) {
-                    return;
-                }
+            try {
+                await backendRequest("/" + encodeURIComponent(id), {
+                    method: "DELETE"
+                });
 
-                removeButton.disabled = true;
+                courses.delete(id);
+                cards.delete(id);
+                card.remove();
 
-                try {
-                    if (backendConnected) {
-                        await backendRequest(
-                            "/" + encodeURIComponent(id),
-                            {
-                                method: "DELETE"
-                            }
-                        );
-                    }
+                setStatus("Course removed successfully.");
 
-                    courses.delete(id);
-                    cards.delete(id);
-                    card.remove();
-
-                    if (!backendConnected) {
-                        saveCourses();
-                    }
-
-                } catch (error) {
-                    console.error(
-                        "Unable to remove course:",
-                        error
-                    );
-
-                    alert(
-                        "Could not remove the course from the backend."
-                    );
-
-                } finally {
-                    removeButton.disabled = false;
-                }
+            } catch (error) {
+                console.error("Unable to remove course:", error);
+                alert("Could not remove course: " + error.message);
+            } finally {
+                removeButton.disabled = false;
             }
-        );
+        });
 
-        const enrollment = card.querySelector(
-            ".teacher-action-group"
-        );
+        const enrollment = card.querySelector(".teacher-action-group");
 
         if (enrollment) {
             card.insertBefore(menu, enrollment);
@@ -430,260 +384,69 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // =========================================
-    // CREATE COURSE CARDS
-    // =========================================
-
-    function createCard(course) {
-        const card = document.createElement("div");
-        card.className = "course-card";
-
-        card.innerHTML = `
-            <div>
-                <div class="course-code"></div>
-                <h2 class="course-title"></h2>
-                <p class="course-desc"></p>
-                <p class="course-credits"></p>
-            </div>
-
-            <div class="teacher-action-group">
-                <input
-                    type="text"
-                    placeholder="Student ID or Email"
-                >
-
-                <button
-                    type="button"
-                    class="btn-primary enroll-btn"
-                >
-                    Enroll Student
-                </button>
-            </div>
-        `;
-
-        updateCard(card, course);
-
-        // Keep existing student enrollment demo
-        card.querySelector(".enroll-btn")
-            .addEventListener("click", () => {
-                const input = card.querySelector(
-                    ".teacher-action-group input"
-                );
-
-                if (!input.value.trim()) {
-                    alert(
-                        "Please enter a student ID or email first."
-                    );
-                    return;
-                }
-
-                alert(
-                    `Enrolled "${input.value}" into the course!`
-                );
-
-                input.value = "";
-            });
-
-        courseGrid.appendChild(card);
-
-        return card;
-    }
-
     function addCourseToPage(course) {
         courses.set(course.id, course);
 
         const card = createCard(course);
-
         cards.set(course.id, card);
 
         addManageMenu(card, course.id);
     }
 
-    // =========================================
-    // SEARCH COURSES
-    // =========================================
-
-    function filterCourses() {
-        const term = searchInput.value.toLowerCase();
-
-        cards.forEach(card => {
-            const text = card.textContent.toLowerCase();
-
-            card.style.display = text.includes(term)
-                ? "flex"
-                : "none";
-        });
-    }
-
-    searchInput.addEventListener(
-        "input",
-        filterCourses
-    );
-
-
-    // RESTORE LOCAL COURSES
-
-    try {
-        const saved = localStorage.getItem(storageKey);
-
-        if (saved !== null) {
-            const storedCourses = JSON.parse(saved);
-
-            if (Array.isArray(storedCourses)) {
-                courses.clear();
-
-                storedCourses.forEach(course => {
-                    courses.set(course.id, course);
-                });
-            }
+    addCourseBtn.addEventListener("click", async () => {
+        if (!backendConnected) {
+            alert("The backend is not connected.");
+            return;
         }
-    } catch (error) {
-        console.error(
-            "Unable to load saved courses:",
-            error
-        );
-    }
 
-    // Restore original course cards
-    originalCards.forEach((card, index) => {
-        const id = "original-" + index;
+        const information = getCourseInformation();
 
-        if (!courses.has(id)) {
-            card.remove();
-            cards.delete(id);
-        } else {
-            const course = courses.get(id);
-
-            // Preserve original credit hours
-            // for older local storage records
-            if (
-                course.credits === undefined ||
-                course.credits === null
-            ) {
-                course.credits =
-                    readCreditsFromCard(card);
-            }
-
-            updateCard(card, course);
-            addManageMenu(card, id);
-        }
-    });
-
-    // Restore locally created courses
-    courses.forEach((course, id) => {
-        if (!cards.has(id)) {
-            addCourseToPage(course);
-        }
-    });
-
-
-    // CREATE COURSE - POST REQUEST
-
-    addCourseBtn.addEventListener(
-        "click",
-        async () => {
-            const information =
-                getCourseInformation();
-
-            if (!information) return;
-
-            addCourseBtn.disabled = true;
-
-            try {
-                let course;
-
-                if (backendConnected) {
-                    // Save the new course to MongoDB
-                    const saved =
-                        await backendRequest("", {
-                            method: "POST",
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-                            body: JSON.stringify(
-                                toBackendCourse(information)
-                            )
-                        });
-
-                    if (!saved || !saved._id) {
-                        throw new Error(
-                            "Backend did not return a course ID."
-                        );
-                    }
-
-                    course = fromBackendCourse(saved);
-
-                } else {
-                    // Local demo mode
-                    const id =
-                        "new-" +
-                        Date.now() +
-                        "-" +
-                        Math.random()
-                            .toString(36)
-                            .slice(2);
-
-                    course = {
-                        id,
-                        ...information
-                    };
-                }
-
-                addCourseToPage(course);
-
-                if (!backendConnected) {
-                    saveCourses();
-                }
-
-                filterCourses();
-
-            } catch (error) {
-                console.error(
-                    "Unable to create course:",
-                    error
-                );
-
-                alert(
-                    "Could not create the course on the backend."
-                );
-
-            } finally {
-                addCourseBtn.disabled = false;
-            }
-        }
-    );
-
-
-    // LOAD COURSES FROM DATABASE
-
-    async function initializeBackend() {
-        setStatus("Checking backend connection...");
+        if (!information) return;
 
         addCourseBtn.disabled = true;
 
         try {
-            // GET request to retrieve all courses
-            const backendCourses =
-                await backendRequest();
+            const response = await backendRequest("", {
+                method: "POST",
+                body: JSON.stringify(toBackendCourse(information))
+            });
+
+            const saved = response?.course || response?.data || response;
+
+            if (!saved || !(saved._id || saved.id)) {
+                throw new Error("The backend did not return a course ID.");
+            }
+
+            const course = fromBackendCourse(saved);
+
+            addCourseToPage(course);
+            filterCourses();
+
+            setStatus("Course created successfully!");
+
+        } catch (error) {
+            console.error("Unable to create course:", error);
+            alert("Could not create course: " + error.message);
+        } finally {
+            addCourseBtn.disabled = false;
+        }
+    });
+
+    async function initializeBackend() {
+        setStatus("Connecting to backend...");
+        addCourseBtn.disabled = true;
+
+        try {
+            const response = await backendRequest();
+
+            const backendCourses = Array.isArray(response)
+                ? response
+                : response?.courses;
 
             if (!Array.isArray(backendCourses)) {
-                throw new Error(
-                    "Courses API did not return an array."
-                );
+                throw new Error("The backend did not return a course list.");
             }
 
-            if (
-                backendCourses.some(
-                    course => !course._id
-                )
-            ) {
-                throw new Error(
-                    "A backend course was missing its ID."
-                );
-            }
-
-            // Replace local demo cards with database cards
             courseGrid.replaceChildren();
 
             cards.clear();
@@ -692,41 +455,27 @@ document.addEventListener("DOMContentLoaded", () => {
             backendConnected = true;
 
             backendCourses.forEach(rawCourse => {
-                const course =
-                    fromBackendCourse(rawCourse);
-
+                const course = fromBackendCourse(rawCourse);
                 addCourseToPage(course);
             });
 
             setStatus(
-                "Connected to backend — changes are saved " +
-                "to the database."
+                `Connected to backend — showing ${backendCourses.length} database course(s).`
             );
 
             filterCourses();
 
         } catch (error) {
-            console.error(
-                "Backend connection error:",
-                error
-            );
-
             backendConnected = false;
 
-            setStatus(
-                "Backend unavailable — local demo mode. " +
-                "Changes save only in this browser " +
-                "and do not sync to the database."
-            );
+            console.error("Backend connection error:", error);
+
+            setStatus("Backend connection failed: " + error.message, true);
 
         } finally {
-            addCourseBtn.disabled = false;
+            addCourseBtn.disabled = !backendConnected;
         }
     }
 
-
-    // INITIAL PAGE LOAD
-
-    filterCourses();
     initializeBackend();
 });
