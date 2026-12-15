@@ -1,95 +1,310 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Course Portal - Login</title>
   <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
 
   <div class="auth-wrapper">
     <div class="auth-card">
+
       <div class="auth-header">
         <h1 id="form-title">Welcome Back</h1>
-        <p id="form-subtitle">Log in to access your course portal</p>
+        <p id="form-subtitle">
+          Log in to access your course portal
+        </p>
       </div>
 
       <form id="auth-form">
-        <!-- Name field (Hidden on Login, shown on Sign Up) -->
-        <div class="form-group" id="name-group" style="display: none;">
+
+        <!-- Full Name -->
+        <div class="form-group" id="name-group" style="display:none;">
           <label for="fullname">Full Name</label>
-          <input type="text" id="fullname" placeholder="Jane Doe">
+          <input type="text" id="fullname" placeholder="Jane Doe" autocomplete="name">
         </div>
 
+        <!-- Email -->
         <div class="form-group">
           <label for="email">Email Address</label>
-          <input type="email" id="email" placeholder="you@school.edu" required>
+          <input type="email" id="email" placeholder="you@school.edu" autocomplete="username" required>
         </div>
 
+        <!-- Password -->
         <div class="form-group">
           <label for="password">Password</label>
-          <input type="password" id="password" placeholder="••••••••" required>
+          <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password"
+            required>
         </div>
 
-        <div class="form-group">
+        <div class="form-group" id="role-group" style="display:none;">
           <label>I am a:</label>
+
           <div class="role-selector">
+
             <label class="role-option">
               <input type="radio" name="role" value="student" checked>
               Student
             </label>
+
             <label class="role-option">
               <input type="radio" name="role" value="teacher">
               Teacher
             </label>
+
           </div>
         </div>
 
-        <button type="submit" class="btn-primary" id="submit-btn">Log In</button>
+        <p id="auth-message" role="status" aria-live="polite" style="margin-bottom: 1rem; color: #dc2626;"></p>
+
+        <!-- Submit -->
+        <button type="submit" class="btn-primary" id="submit-btn">
+          Log In
+        </button>
+
       </form>
 
+      <!-- Toggle Login / Signup -->
       <div class="toggle-auth">
         <span id="toggle-text">Don't have an account?</span>
         <a href="#" id="toggle-link">Sign Up</a>
       </div>
+
     </div>
   </div>
 
   <script>
-    let isSignUp = false;
-    const toggleLink = document.getElementById('toggle-link');
-    const toggleText = document.getElementById('toggle-text');
-    const formTitle = document.getElementById('form-title');
-    const formSubtitle = document.getElementById('form-subtitle');
-    const nameGroup = document.getElementById('name-group');
-    const submitBtn = document.getElementById('submit-btn');
-    const authForm = document.getElementById('auth-form');
 
-    // Toggle between Login and Sign Up modes
-    toggleLink.addEventListener('click', (e) => {
-      e.preventDefault();
-      isSignUp = !isSignUp;
-      formTitle.textContent = isSignUp ? 'Create Account' : 'Welcome Back';
-      formSubtitle.textContent = isSignUp ? 'Sign up to get started' : 'Log in to access your course portal';
-      nameGroup.style.display = isSignUp ? 'block' : 'none';
-      submitBtn.textContent = isSignUp ? 'Sign Up' : 'Log In';
-      toggleText.textContent = isSignUp ? 'Already have an account?' : "Don't have an account?";
-      toggleLink.textContent = isSignUp ? 'Log In' : 'Sign Up';
+    document.addEventListener("DOMContentLoaded", () => {
+
+      // BACKEND CONNECTION
+      const API_BASE_URL =
+        "https://sdev255-fa26-group-2.onrender.com";
+
+      // HTML ELEMENTS
+      let isSignUp = false;
+
+      const authForm = document.getElementById("auth-form");
+      const toggleLink = document.getElementById("toggle-link");
+      const toggleText = document.getElementById("toggle-text");
+
+      const formTitle = document.getElementById("form-title");
+      const formSubtitle = document.getElementById("form-subtitle");
+
+      const nameGroup = document.getElementById("name-group");
+      const roleGroup = document.getElementById("role-group");
+
+      const fullnameInput = document.getElementById("fullname");
+      const emailInput = document.getElementById("email");
+      const passwordInput = document.getElementById("password");
+
+      const submitBtn = document.getElementById("submit-btn");
+      const authMessage = document.getElementById("auth-message");
+
+
+      // SWITCH BETWEEN LOGIN AND SIGNUP
+
+      toggleLink.addEventListener("click", (event) => {
+
+        event.preventDefault();
+
+        isSignUp = !isSignUp;
+
+        formTitle.textContent =
+          isSignUp ? "Create Account" : "Welcome Back";
+
+        formSubtitle.textContent =
+          isSignUp
+            ? "Sign up to get started"
+            : "Log in to access your course portal";
+
+        nameGroup.style.display =
+          isSignUp ? "block" : "none";
+
+        roleGroup.style.display =
+          isSignUp ? "block" : "none";
+
+        fullnameInput.required = false;
+
+        passwordInput.autocomplete =
+          isSignUp ? "new-password" : "current-password";
+
+        submitBtn.textContent =
+          isSignUp ? "Sign Up" : "Log In";
+
+        toggleText.textContent =
+          isSignUp
+            ? "Already have an account?"
+            : "Don't have an account?";
+
+        toggleLink.textContent =
+          isSignUp ? "Log In" : "Sign Up";
+
+        authMessage.textContent = "";
+
+      });
+
+
+      // LOGIN AND SIGNUP BACKEND CONNECTION
+
+      authForm.addEventListener("submit", async (event) => {
+
+        event.preventDefault();
+
+        authMessage.textContent = "";
+
+        const email = emailInput.value.trim().toLowerCase();
+        const password = passwordInput.value;
+
+        const selectedRole =
+          document.querySelector(
+            'input[name="role"]:checked'
+          ).value;
+
+        const fullname = fullnameInput.value.trim();
+
+        // Determine endpoint
+        const endpoint = isSignUp
+          ? "/api/users"
+          : "/api/users/login";
+
+        // Prepare request information
+        const requestBody = isSignUp
+          ? {
+            username: email,
+            password: password,
+            role: selectedRole,
+            fullname: fullname
+          }
+          : {
+            username: email,
+            password: password
+          };
+
+        // Disable button while processing
+        submitBtn.disabled = true;
+
+        submitBtn.textContent =
+          isSignUp ? "Creating Account..." : "Logging In...";
+
+        try {
+
+          // Send request to backend
+          const response = await fetch(
+            API_BASE_URL + endpoint,
+            {
+              method: "POST",
+
+              headers: {
+                "Content-Type": "application/json"
+              },
+
+              body: JSON.stringify(requestBody)
+            }
+          );
+
+          const responseText = await response.text();
+
+          let data = {};
+
+          try {
+            data = responseText
+              ? JSON.parse(responseText)
+              : {};
+          } catch {
+            data = { message: responseText };
+          }
+
+          // Check for errors
+          if (!response.ok) {
+
+            throw new Error(
+              data.message ||
+              data.error ||
+              data.msg ||
+              `Request failed (${response.status})`
+            );
+
+          }
+
+          // Verify authentication response
+          if (!data.token || !data.role) {
+            throw new Error(
+              "The server did not return a valid login token."
+            );
+          }
+
+          if (
+            data.role !== "student" &&
+            data.role !== "teacher"
+          ) {
+            throw new Error("Invalid account role.");
+          }
+
+          // SAVE AUTHENTICATION INFORMATION
+          localStorage.setItem(
+            "authToken",
+            data.token
+          );
+
+          localStorage.setItem(
+            "currentUser",
+            JSON.stringify({
+              id: data.id,
+              username: data.username,
+              role: data.role
+            })
+          );
+
+          authMessage.style.color = "#059669";
+
+          authMessage.textContent =
+            isSignUp
+              ? "Account created successfully!"
+              : "Login successful!";
+
+
+          // REDIRECT BASED ON ACTUAL ACCOUNT ROLE
+
+          if (data.role === "teacher") {
+
+            window.location.href = "teacher.html";
+
+          } else {
+
+            window.location.href = "student.html";
+
+          }
+
+        } catch (error) {
+
+          console.error("Authentication error:", error);
+
+          authMessage.style.color = "#dc2626";
+
+          authMessage.textContent =
+            error.message ||
+            "Unable to connect to the server.";
+
+        } finally {
+
+          submitBtn.disabled = false;
+
+          submitBtn.textContent =
+            isSignUp ? "Sign Up" : "Log In";
+
+        }
+
+      });
+
     });
 
-    // Redirect based on selected role
-    authForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const selectedRole = document.querySelector('input[name="role"]:checked').value;
-      if (selectedRole === 'student') {
-        window.location.href = 'student.html';
-      } else {
-        window.location.href = 'teacher.html';
-      }
-    });
-    // Insufferable to figure out. I must complain.
   </script>
 
 </body>
+
 </html>
