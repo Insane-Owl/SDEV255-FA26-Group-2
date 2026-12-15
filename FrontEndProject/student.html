@@ -1,38 +1,79 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Student Portal - Courses</title>
   <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
 
-  <!-- Navigation Bar -->
-  <!-- UPDATED: brand now matches the teacher pages, added Cart link, Logout now really logs out -->
   <nav class="navbar">
-    <a href="student.html" class="brand">IVYportal<span class="brand-sub">| Student Portal</span></a>
+    <a href="student.html" class="brand">
+      IVYportal<span class="brand-sub"> | Student Portal</span>
+    </a>
+
     <ul class="nav-links">
-      <li><a href="student.html" class="active">Course Catalog</a></li>
-      <li><a href="cart.html">Cart <span class="cart-badge" id="cartCount">0</span></a></li>
-      <li><a href="schedule.html">My Schedule</a></li>
-      <li><a href="#" class="logout-link">Logout</a></li>
+      <li>
+        <a href="student.html" class="active">
+          Course Catalog
+        </a>
+      </li>
+
+      <li>
+        <a href="cart.html">
+          Cart <span class="cart-badge" id="cartCount">0</span>
+        </a>
+      </li>
+
+      <li>
+        <a href="schedule.html">
+          My Schedule
+        </a>
+      </li>
+
+      <li>
+        <a href="#" class="logout-link">
+          Logout
+        </a>
+      </li>
     </ul>
   </nav>
 
-  <!-- Main Content -->
   <main class="container">
+
     <div class="dashboard-header">
       <div>
         <h1>Available Courses</h1>
-        <p style="color: #6b7280; font-size: 0.9rem;">Browse courses, add them to your cart, then register from the cart.</p>
+        <<<<<<< HEAD <p style="color: #6b7280; font-size: 0.9rem;">
+          Browse courses and add them to your cart.
+          </p>
+          =======
+          <p style="color: #6b7280; font-size: 0.9rem;">Browse courses, add them to your cart, then register from the
+            cart.</p>
+          >>>>>>> main
       </div>
+
       <input type="text" id="searchInput" class="search-bar" placeholder="Search course by title/code">
     </div>
 
-    <!-- UPDATED: courses are no longer hard-coded; they're loaded from GET /api/courses -->
-    <div class="course-grid" id="courseGrid"></div>
-    <div class="empty-state" id="emptyState" style="display: none;">No courses found.</div>
+    <<<<<<< HEAD <p id="connectionStatus" aria-live="polite">
+      Connecting to backend...
+      </p>
+
+      <div class="course-grid" id="courseGrid">
+      </div>
+
+  </main>
+
+  <script src="api.js"></script>
+  <script src="student.js"></script>
+  =======
+  <!-- UPDATED: courses are no longer hard-coded; they're loaded from GET /api/courses -->
+  <div class="course-grid" id="courseGrid"></div>
+  <div class="empty-state" id="emptyState" style="display: none;">No courses found.</div>
   </main>
 
   <script src="api.js"></script>
@@ -99,6 +140,8 @@
       Promise.all([loadSchedule(), loadCourses()]).catch(err => toast(err.message, 'error'));
     }
   </script>
+  >>>>>>> main
 
 </body>
+
 </html>
