@@ -20,6 +20,9 @@
         </p>
       </div>
 
+      <!-- UPDATED: error message area (shows backend errors like "Invalid credentials") -->
+      <div id="auth-error" class="alert alert-error" style="display: none;"></div>
+
       <form id="auth-form">
 
         <!-- Full Name -->
@@ -41,7 +44,9 @@
             required>
         </div>
 
-        <div class="form-group" id="role-group" style="display:none;">
+        <!-- UPDATED: role picker is only needed on Sign Up now.
+             When logging in, the backend tells us the account's role. -->
+        <div class="form-group" id="role-group" style="display: none;">
           <label>I am a:</label>
 
           <div class="role-selector">
@@ -77,6 +82,8 @@
     </div>
   </div>
 
+  <!-- UPDATED: api.js has the token/session helpers -->
+  <script src="api.js"></script>
   <script>
 
     document.addEventListener("DOMContentLoaded", () => {

@@ -1,23 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Teacher Portal - Manage Courses</title>
   <link rel="stylesheet" href="styles.css">
 </head>
-
 <body>
 
   <!-- Navigation Bar -->
+  <!-- UPDATED: Logout now really logs out. The "Student Rosters" link was removed because
+       the backend has no roster endpoint (see CHANGES.md). -->
   <nav class="navbar">
-    <a href="teacher.html" class="brand">IVYportal<span style="font-weight: 400; font-size: 0.85rem; color: #6b7280;">|
-        Teacher Portal</span></a>
+    <a href="teacher.html" class="brand">IVYportal<span class="brand-sub">| Teacher Portal</span></a>
     <ul class="nav-links">
       <li><a href="teacher.html" class="active">Courses</a></li>
-      <li><a href="roster.html">Student Rosters</a></li>
-      <li><a href="index.html">Logout</a></li>
+      <li><a href="#" class="logout-link">Logout</a></li>
     </ul>
   </nav>
 
@@ -26,113 +24,187 @@
     <div class="dashboard-header">
       <div>
         <h1>Course Directory</h1>
-        <p style="color: #6b7280; font-size: 0.9rem;">Look up courses and enroll students directly.</p>
+        <p style="color: #6b7280; font-size: 0.9rem;">Add, edit, and delete the courses you teach.</p>
       </div>
-      <input type="text" id="searchInput" class="search-bar" placeholder="Search courses by title or code...">
-      <button type="button" id="addCourseBtn" class="btn-primary create-course-btn">
-        + Create Course
-      </button>
-    </div>
-
-    <div class="course-grid" id="courseGrid">
-      <!-- Course 1 -->
-      <div class="course-card">
-        <div>
-          <div class="course-code">Computer Science 101</div>
-          <h2 class="course-title">Introduction to Computer Science</h2>
-          <p class="course-desc">Learn fundamental programming concepts, algorithms, and problem-solving techniques.</p>
-        </div>
-        <div class="course-meta">
-          <span class="badge credits-badge">3.0 Credits</span>
-        </div>
-        <div class="teacher-action-group">
-          <input type="text" placeholder="Student ID or Email">
-          <button class="btn-primary enroll-btn">Enroll Student</button>
-        </div>
-      </div>
-
-      <!-- Course 2 -->
-      <div class="course-card">
-        <div>
-          <div class="course-code">MATH 204</div>
-          <h2 class="course-title">Linear Algebra</h2>
-          <p class="course-desc">Explore vector spaces, matrices, determinants, and linear transformations.</p>
-        </div>
-        <div class="course-meta">
-          <span class="badge credits-badge">3.0 Credits</span>
-        </div>
-        <div class="teacher-action-group">
-          <input type="text" placeholder="Student ID or Email">
-          <button class="btn-primary enroll-btn">Enroll Student</button>
-        </div>
-      </div>
-
-      <!-- Course 3 -->
-      <div class="course-card">
-        <div>
-          <div class="course-code">WEBDEV 115</div>
-          <h2 class="course-title">Frontend Web Design</h2>
-          <p class="course-desc">Build responsive, accessible websites using semantic HTML5 and modern CSS.</p>
-        </div>
-        <div class="course-meta">
-          <span class="badge credits-badge">3.0 Credits</span>
-        </div>
-        <div class="teacher-action-group">
-          <input type="text" placeholder="Student ID or Email">
-          <button class="btn-primary enroll-btn">Enroll Student</button>
-        </div>
-      </div>
-
-
-      <!--Course 4 -->
-      <div class="course-card">
-        <div>
-          <div class="course-code">English 203</div>
-          <h2 class="course-title">Creative Design</h2>
-          <p class="course-desc">Develop critcal writing skill and understanding of stories.</p>
-        </div>
-        <div class="course-meta">
-          <span class="badge credits-badge">3.0 Credits</span>
-        </div>
-        <div class="teacher-action-group">
-          <input type="text" placeholder="Student ID or Email">
-          <button class="btn-primary enroll-btn">Enroll Student</button>
-        </div>
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <input type="text" id="searchInput" class="search-bar" placeholder="Search courses by title or code...">
+        <button class="btn-primary btn-auto" id="addBtn">+ Add Course</button>
       </div>
     </div>
+
+    <!-- NEW: add / edit form (the same form is used for both) -->
+    <section class="form-card" id="formCard" style="display: none;">
+      <h2 id="formHeading">Add a Course</h2>
+      <div id="formError" class="alert alert-error" style="display: none;"></div>
+      <form id="courseForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="course_code">Course Code</label>
+            <input type="text" id="course_code" placeholder="CS 101" required>
+          </div>
+          <div class="form-group">
+            <label for="title">Course Name</label>
+            <input type="text" id="title" placeholder="Introduction to Computer Science" required>
+          </div>
+          <div class="form-group">
+            <label for="subject_area">Subject Area</label>
+            <input type="text" id="subject_area" placeholder="Computer Science" required>
+          </div>
+          <div class="form-group">
+            <label for="credits">Credits</label>
+            <input type="number" id="credits" min="1" max="12" step="1" placeholder="3" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="description">Description</label>
+          <textarea id="description" rows="3" required></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary btn-auto" id="saveBtn">Save Course</button>
+          <button type="button" class="btn-secondary" id="cancelBtn">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <label class="filter-toggle">
+      <input type="checkbox" id="mineOnly"> Show only my courses
+    </label>
+
+    <!-- UPDATED: cards are now built from GET /api/courses instead of being hard-coded -->
+    <div class="course-grid" id="courseGrid"></div>
+    <div class="empty-state" id="emptyState" style="display: none;">No courses found.</div>
   </main>
 
-  <!-- //ALSO THIS IS FRONTEND SO YEA -->
+  <script src="api.js"></script>
   <script>
-    // Search Filter
+    // UPDATED: only logged-in teachers can be here
+    const user = requireRole('teacher');
+
+    const grid = document.getElementById('courseGrid');
+    const emptyState = document.getElementById('emptyState');
     const searchInput = document.getElementById('searchInput');
-    const cards = document.querySelectorAll('.course-card');
+    const mineOnly = document.getElementById('mineOnly');
+    const formCard = document.getElementById('formCard');
+    const formHeading = document.getElementById('formHeading');
+    const formError = document.getElementById('formError');
+    const courseForm = document.getElementById('courseForm');
+    const saveBtn = document.getElementById('saveBtn');
 
-    searchInput.addEventListener('input', (e) => {
-      const term = e.target.value.toLowerCase();
-      cards.forEach(card => {
-        const text = card.textContent.toLowerCase();
-        card.style.display = text.includes(term) ? 'flex' : 'none';
-      });
-    });
-    // This took like a crisp minute and I dont wanna touch it anymore
+    let courses = [];
+    let editingId = null; // null = adding a new course, otherwise the id being edited
 
-    // Enroll Student Feedback
-    document.querySelectorAll('.enroll-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const input = e.target.previousElementSibling;
-        if (input.value.trim() !== '') {
-          alert(`Enrolled "${input.value}" into the course!`);
-          input.value = '';
+    // The backend sets `teacher` from the token. It may come back as an id string
+    // or as a populated object, so handle both.
+    function ownerId(c) {
+      const t = c.teacher;
+      return t && typeof t === 'object' ? (t._id || t.id) : t;
+    }
+    const isMine = (c) => ownerId(c) === user.id;
+
+    // GET /api/courses (?search= is handled by the backend)
+    async function loadCourses() {
+      const term = searchInput.value.trim();
+      const query = term ? '?search=' + encodeURIComponent(term) : '';
+      courses = normalizeList(await apiFetch('/courses' + query));
+      render();
+    }
+
+    function render() {
+      const shown = mineOnly.checked ? courses.filter(isMine) : courses;
+      emptyState.style.display = shown.length ? 'none' : 'block';
+
+      grid.innerHTML = shown.map(c => {
+        // Backend only lets the creator edit/delete, so only show buttons on their own courses
+        const actions = isMine(c)
+          ? `<div class="card-actions">
+               <button class="btn-secondary" data-action="edit" data-id="${esc(courseId(c))}">Edit</button>
+               <button class="btn-danger" data-action="delete" data-id="${esc(courseId(c))}">Delete</button>
+             </div>`
+          : `<span class="muted-note">Created by another teacher</span>`;
+        return `<div class="course-card">${courseInfoHTML(c)}${actions}</div>`;
+      }).join('');
+    }
+
+    /* ----- Add / Edit form ----- */
+    function openForm(course = null) {
+      editingId = course ? courseId(course) : null;
+      formHeading.textContent = course ? 'Edit Course' : 'Add a Course';
+      formError.style.display = 'none';
+      document.getElementById('course_code').value = course ? course.course_code : '';
+      document.getElementById('title').value = course ? course.title : '';
+      document.getElementById('subject_area').value = course ? course.subject_area : '';
+      document.getElementById('credits').value = course ? course.credits : '';
+      document.getElementById('description').value = course ? course.description : '';
+      formCard.style.display = 'block';
+      formCard.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function closeForm() {
+      formCard.style.display = 'none';
+      editingId = null;
+      courseForm.reset();
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => openForm());
+    document.getElementById('cancelBtn').addEventListener('click', closeForm);
+
+    // POST /api/courses (new)  or  PUT /api/courses/:id (edit)
+    courseForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      formError.style.display = 'none';
+      saveBtn.disabled = true;
+
+      const body = {
+        course_code: document.getElementById('course_code').value.trim(),
+        title: document.getElementById('title').value.trim(),
+        subject_area: document.getElementById('subject_area').value.trim(),
+        credits: parseInt(document.getElementById('credits').value, 10), // backend wants an int
+        description: document.getElementById('description').value.trim()
+      };
+
+      try {
+        if (editingId) {
+          await apiFetch(`/courses/${editingId}`, { method: 'PUT', body: JSON.stringify(body) });
+          toast('Course updated', 'success');
         } else {
-          alert('Please enter a student ID or email first.');
+          await apiFetch('/courses', { method: 'POST', body: JSON.stringify(body) });
+          toast('Course added', 'success');
         }
-      });
+        closeForm();
+        await loadCourses();
+      } catch (err) {
+        formError.textContent = err.message;
+        formError.style.display = 'block';
+      } finally {
+        saveBtn.disabled = false;
+      }
     });
+
+    /* ----- Edit / Delete buttons on cards ----- */
+    grid.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const course = courses.find(c => courseId(c) === btn.dataset.id);
+
+      if (btn.dataset.action === 'edit') {
+        openForm(course);
+      } else if (btn.dataset.action === 'delete') {
+        if (!confirm(`Delete ${course.course_code} - ${course.title}? This cannot be undone.`)) return;
+        try {
+          await apiFetch(`/courses/${btn.dataset.id}`, { method: 'DELETE' });
+          toast('Course deleted', 'success');
+          await loadCourses();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      }
+    });
+
+    searchInput.addEventListener('input', debounce(() => loadCourses().catch(err => toast(err.message, 'error'))));
+    mineOnly.addEventListener('change', render);
+
+    if (user) loadCourses().catch(err => toast(err.message, 'error'));
   </script>
 
-  <script src="teacher.js"></script>
-
 </body>
-
 </html>
