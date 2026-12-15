@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Portal - My Schedule</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- NEW PAGE: the "My Schedule" link used to be href="#". This is the screen
+       with all the classes the student is signed up for, plus Drop buttons. -->
+  <nav class="navbar">
+    <a href="student.html" class="brand">IVYportal<span class="brand-sub">| Student Portal</span></a>
+    <ul class="nav-links">
+      <li><a href="student.html">Course Catalog</a></li>
+      <li><a href="cart.html">Cart <span class="cart-badge" id="cartCount">0</span></a></li>
+      <li><a href="schedule.html" class="active">My Schedule</a></li>
+      <li><a href="#" class="logout-link">Logout</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <div class="dashboard-header">
+      <div>
+        <h1>My Schedule</h1>
+        <p style="color: #6b7280; font-size: 0.9rem;">Courses you are currently registered for.</p>
+      </div>
+    </div>
+
+    <div class="summary-bar" id="summaryBar" style="display: none;">
+      <span id="summaryText"></span>
+    </div>
+
+    <div class="course-grid" id="scheduleGrid"></div>
+    <div class="empty-state" id="emptyState" style="display: none;">
+      You are not registered for any courses yet. <a href="student.html">Browse the course catalog</a>.
+    </div>
+  </main>
+
+  <script src="api.js"></script>
+  <script>
+    const user = requireRole('student');
+
+    const grid = document.getElementById('scheduleGrid');
+    const emptyState = document.getElementById('emptyState');
+    const summaryBar = document.getElementById('summaryBar');
+    const summaryText = document.getElementById('summaryText');
+
+    let schedule = [];
+
+    // GET /api/users/schedule
+    async function loadSchedule() {
+      let list = normalizeList(await apiFetch('/users/schedule'));
+
+      // If the backend only sends course ids, look the full courses up
+      if (list.length && typeof list[0] === 'string') {
+        const all = normalizeList(await apiFetch('/courses'));
+        list = list.map(id => all.find(c => courseId(c) === id)).filter(Boolean);
+      }
+      schedule = list;
+      render();
+    }
+
+    function render() {
+      const credits = schedule.reduce((sum, c) => sum + Number(c.credits || 0), 0);
+
+      emptyState.style.display = schedule.length ? 'none' : 'block';
+      summaryBar.style.display = schedule.length ? 'flex' : 'none';
+      summaryText.textContent = `${schedule.length} course${schedule.length === 1 ? '' : 's'} - ${credits} total credits`;
+
+      grid.innerHTML = schedule.map(c => `
+        <div class="course-card">
+          ${courseInfoHTML(c)}
+          <button class="btn-danger" data-id="${esc(courseId(c))}">Drop Course</button>
+        </div>`).join('');
+    }
+
+    // DELETE /api/users/schedule/:courseId
+    grid.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-id]');
+      if (!btn) return;
+      const course = schedule.find(c => courseId(c) === btn.dataset.id);
+      if (!confirm(`Drop ${course.course_code} - ${course.title}?`)) return;
+
+      btn.disabled = true;
+      try {
+        await apiFetch(`/users/schedule/${btn.dataset.id}`, { method: 'DELETE' });
+        schedule = schedule.filter(c => courseId(c) !== btn.dataset.id);
+        render();
+        toast('Course dropped', 'success');
+      } catch (err) {
+        toast(err.message, 'error');
+        btn.disabled = false;
+      }
+    });
+
+    if (user) loadSchedule().catch(err => toast(err.message, 'error'));
+  </script>
+
+</body>
+</html>
